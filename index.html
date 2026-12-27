@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#15181c">
+<title>TONEX Remote</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTE4MWMiLz48Y2lyY2xlIGN4PSIyMCIgY3k9IjIyIiByPSI3IiBmaWxsPSIjZjJhMzNhIi8+PGNpcmNsZSBjeD0iNDQiIGN5PSIyMiIgcj0iNyIgZmlsbD0iIzNhNDE0OSIvPjxyZWN0IHg9IjEzIiB5PSIzOCIgd2lkdGg9IjM4IiBoZWlnaHQ9IjEyIiByeD0iNiIgZmlsbD0iI2U5ZWRmMSIvPjwvc3ZnPgo=">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root { --bg:#15181c; --panel:#20252b; --line:#343b43; --text:#e9edf1; --dim:#9aa5b0; --on:#f2a33a; --ontext:#1d1303; --warn:#ff8573; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; margin:0; }
+body { position:fixed; top:0; right:0; bottom:0; left:0; height:auto; background:var(--bg); color:var(--text); font:16px/1.3 system-ui,-apple-system,Roboto,sans-serif; display:flex; flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); -webkit-user-select:none; user-select:none; }
+button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:10px; min-height:56px; padding:8px 12px; touch-action:manipulation; cursor:pointer; }
+button:active { filter:brightness(1.35); }
+button:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+button:disabled { opacity:.4; }
+header { display:grid; grid-template-columns:72px 1fr 72px; gap:12px; align-items:center; padding:12px; border-bottom:1px solid var(--line); }
+header button { min-height:72px; } header svg { display:block; width:32px; height:32px; margin:auto; fill:currentColor; }
+#jetzt { text-align:center; min-width:0; }
+#platz { color:var(--dim); font-size:18px; font-variant-numeric:tabular-nums; }
+#name { font-size:clamp(24px,5vw,44px); font-weight:700; line-height:1.1; overflow-wrap:anywhere; }
+#meldung { background:#3a2320; color:var(--warn); padding:10px 14px; text-align:center; }
+#meldung[hidden] { display:none; }
+main { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; }
+section { overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px; }
+section + section { border-left:1px solid var(--line); }
+.reihe { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); grid-gap:10px; gap:10px; }
+#presets { grid-template-columns:repeat(3,1fr); }
+.preset { text-align:left; min-height:68px; }
+.preset small,.fx small { display:block; color:var(--dim); font-size:14px; }
+.preset span,.fx span { overflow-wrap:anywhere; }
+.fx { text-align:left; min-height:72px; }
+.an,.preset[aria-current=true] { background:var(--on); border-color:var(--on); color:var(--ontext); font-weight:600; }
+.an small,.preset[aria-current=true] small { color:var(--ontext); }
+footer { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:12px; border-top:1px solid var(--line); }
+@media (max-width:700px) {
+  body { position:static; min-height:100%; } main { display:block; } section { overflow:visible; } section + section { border-left:0; border-top:1px solid var(--line); }
+  header { position:sticky; top:0; background:var(--bg); z-index:1; } footer { position:sticky; bottom:0; background:var(--bg); }
+  .reihe { grid-template-columns:repeat(2,1fr); } #presets { grid-template-columns:repeat(3,1fr); } .preset { padding:8px; font-size:14px; } footer button { padding:8px 4px; }
+}
+</style>
+</head>
+<body>
+<style>
+#leiste { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:8px 12px 0; }
+#weg { flex:1 1 140px; min-width:0; color:var(--warn); } #weg.da { color:#7fd08a; }
+#leiste button,#leiste select { min-height:48px; } #leiste [hidden] { display:none; }
+#leiste select { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; max-width:100%; }
+#fx small { display:none; }
+</style>
+<div id="leiste"><span id="weg" role="status">○ Not connected</span><button id="erlauben" hidden>Allow MIDI</button><button id="bluetooth" hidden>Bluetooth…</button><select id="ausgang" aria-label="MIDI output" hidden></select></div>
+<header>
+  <button id="zurueck" aria-label="Previous preset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4v16L5 12z"/></svg></button>
+  <div id="jetzt"><div id="platz">&nbsp;</div><div id="name">Connecting…</div></div>
+  <button id="weiter" aria-label="Next preset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8z"/></svg></button>
+</header>
+<div id="meldung" role="status" hidden></div>
+<main>
+  <section aria-label="Effects"><div id="fx" class="reihe"></div></section>
+  <section aria-label="Presets"><div id="presets" class="reihe"></div></section>
+</main>
+<footer>
+  <button data-f="bypass">Bypass</button><button data-f="tuner">Tuner</button><button data-f="tap">Tap tempo</button><button data-f="trails">Trails</button>
+</footer>
+<script>var TONEX = {"presets": {"0": "Deluxe Reverb", "1": "Twin Reverb", "2": "JC-120 Clean", "3": "Two-Rock Clean", "4": "Super Reverb Edge", "5": "AC30 Edge", "6": "JTM45 Crunch", "7": "Plexi 1969", "8": "JCM800", "9": "Friedman BE100", "10": "Soldano SLO", "11": "Rockerverb 50", "12": "5150 Mesa", "13": "Recto Red + OD", "14": "Satan 50", "15": "Ampeg SVT", "16": "Ampeg B-15", "17": "GK 800RB", "18": "Fender Clean", "19": "Fender TS9", "20": "Fender TS9 FX", "21": "Soldano Clean", "22": "Soldano TS9", "23": "Soldano TS9 FX", "24": "Matchless Clean", "25": "Matchless TS9", "26": "Matchless TS9 FX", "27": "Rectifier Clean", "28": "Rectifier TS9", "29": "Rectifier TS9 FX", "30": "HiP eb", "31": "HiP TS eb", "33": "Plexi eb", "34": "Plexi TS eb", "35": "Plexi TS Dry eb", "36": "Recto 1 Clean eb", "37": "Recto 2 Blues eb", "38": "Recto 3 Mosh eb", "39": "Recto 3 Liquid eb", "40": "Recto 4 Molten eb", "41": "Recto 4 Orange eb"}, "slot": 41, "send": {"preset:0": [192, 0], "preset:1": [192, 1], "preset:2": [192, 2], "preset:3": [192, 3], "preset:4": [192, 4], "preset:5": [192, 5], "preset:6": [192, 6], "preset:7": [192, 7], "preset:8": [192, 8], "preset:9": [192, 9], "preset:10": [192, 10], "preset:11": [192, 11], "preset:12": [192, 12], "preset:13": [192, 13], "preset:14": [192, 14], "preset:15": [192, 15], "preset:16": [192, 16], "preset:17": [192, 17], "preset:18": [192, 18], "preset:19": [192, 19], "preset:20": [192, 20], "preset:21": [192, 21], "preset:22": [192, 22], "preset:23": [192, 23], "preset:24": [192, 24], "preset:25": [192, 25], "preset:26": [192, 26], "preset:27": [192, 27], "preset:28": [192, 28], "preset:29": [192, 29], "preset:30": [192, 30], "preset:31": [192, 31], "preset:32": [192, 32], "preset:33": [192, 33], "preset:34": [192, 34], "preset:35": [192, 35], "preset:36": [192, 36], "preset:37": [192, 37], "preset:38": [192, 38], "preset:39": [192, 39], "preset:40": [192, 40], "preset:41": [192, 41], "preset:42": [192, 42], "preset:43": [192, 43], "preset:44": [192, 44], "fx:0": [176, 40, 127], "fx:1": [176, 41, 127], "fx:2": [176, 42, 127], "fx:5": [176, 45, 127], "fx:6": [176, 46, 127], "fx:7": [176, 47, 127], "fx:8": [176, 48, 127], "fx:9": [176, 49, 127], "fx:10": [176, 50, 127], "fx:11": [176, 51, 127], "bypass": [176, 60, 127], "tuner": [176, 61, 127], "tap": [176, 62, 127], "trails": [176, 63, 127]}, "zuordnung": {"mappings": [{"control": {"Pc": {"channel": 16, "program": 0}}, "target": {"TonexPreset": {"slot": 0}}}, {"control": {"Pc": {"channel": 16, "program": 1}}, "target": {"TonexPreset": {"slot": 1}}}, {"control": {"Pc": {"channel": 16, "program": 2}}, "target": {"TonexPreset": {"slot": 2}}}, {"control": {"Pc": {"channel": 16, "program": 3}}, "target": {"TonexPreset": {"slot": 3}}}, {"control": {"Pc": {"channel": 16, "program": 4}}, "target": {"TonexPreset": {"slot": 4}}}, {"control": {"Pc": {"channel": 16, "program": 5}}, "target": {"TonexPreset": {"slot": 5}}}, {"control": {"Pc": {"channel": 16, "program": 6}}, "target": {"TonexPreset": {"slot": 6}}}, {"control": {"Pc": {"channel": 16, "program": 7}}, "target": {"TonexPreset": {"slot": 7}}}, {"control": {"Pc": {"channel": 16, "program": 8}}, "target": {"TonexPreset": {"slot": 8}}}, {"control": {"Pc": {"channel": 16, "program": 9}}, "target": {"TonexPreset": {"slot": 9}}}, {"control": {"Pc": {"channel": 16, "program": 10}}, "target": {"TonexPreset": {"slot": 10}}}, {"control": {"Pc": {"channel": 16, "program": 11}}, "target": {"TonexPreset": {"slot": 11}}}, {"control": {"Pc": {"channel": 16, "program": 12}}, "target": {"TonexPreset": {"slot": 12}}}, {"control": {"Pc": {"channel": 16, "program": 13}}, "target": {"TonexPreset": {"slot": 13}}}, {"control": {"Pc": {"channel": 16, "program": 14}}, "target": {"TonexPreset": {"slot": 14}}}, {"control": {"Pc": {"channel": 16, "program": 15}}, "target": {"TonexPreset": {"slot": 15}}}, {"control": {"Pc": {"channel": 16, "program": 16}}, "target": {"TonexPreset": {"slot": 16}}}, {"control": {"Pc": {"channel": 16, "program": 17}}, "target": {"TonexPreset": {"slot": 17}}}, {"control": {"Pc": {"channel": 16, "program": 18}}, "target": {"TonexPreset": {"slot": 18}}}, {"control": {"Pc": {"channel": 16, "program": 19}}, "target": {"TonexPreset": {"slot": 19}}}, {"control": {"Pc": {"channel": 16, "program": 20}}, "target": {"TonexPreset": {"slot": 20}}}, {"control": {"Pc": {"channel": 16, "program": 21}}, "target": {"TonexPreset": {"slot": 21}}}, {"control": {"Pc": {"channel": 16, "program": 22}}, "target": {"TonexPreset": {"slot": 22}}}, {"control": {"Pc": {"channel": 16, "program": 23}}, "target": {"TonexPreset": {"slot": 23}}}, {"control": {"Pc": {"channel": 16, "program": 24}}, "target": {"TonexPreset": {"slot": 24}}}, {"control": {"Pc": {"channel": 16, "program": 25}}, "target": {"TonexPreset": {"slot": 25}}}, {"control": {"Pc": {"channel": 16, "program": 26}}, "target": {"TonexPreset": {"slot": 26}}}, {"control": {"Pc": {"channel": 16, "program": 27}}, "target": {"TonexPreset": {"slot": 27}}}, {"control": {"Pc": {"channel": 16, "program": 28}}, "target": {"TonexPreset": {"slot": 28}}}, {"control": {"Pc": {"channel": 16, "program": 29}}, "target": {"TonexPreset": {"slot": 29}}}, {"control": {"Pc": {"channel": 16, "program": 30}}, "target": {"TonexPreset": {"slot": 30}}}, {"control": {"Pc": {"channel": 16, "program": 31}}, "target": {"TonexPreset": {"slot": 31}}}, {"control": {"Pc": {"channel": 16, "program": 32}}, "target": {"TonexPreset": {"slot": 32}}}, {"control": {"Pc": {"channel": 16, "program": 33}}, "target": {"TonexPreset": {"slot": 33}}}, {"control": {"Pc": {"channel": 16, "program": 34}}, "target": {"TonexPreset": {"slot": 34}}}, {"control": {"Pc": {"channel": 16, "program": 35}}, "target": {"TonexPreset": {"slot": 35}}}, {"control": {"Pc": {"channel": 16, "program": 36}}, "target": {"TonexPreset": {"slot": 36}}}, {"control": {"Pc": {"channel": 16, "program": 37}}, "target": {"TonexPreset": {"slot": 37}}}, {"control": {"Pc": {"channel": 16, "program": 38}}, "target": {"TonexPreset": {"slot": 38}}}, {"control": {"Pc": {"channel": 16, "program": 39}}, "target": {"TonexPreset": {"slot": 39}}}, {"control": {"Pc": {"channel": 16, "program": 40}}, "target": {"TonexPreset": {"slot": 40}}}, {"control": {"Pc": {"channel": 16, "program": 41}}, "target": {"TonexPreset": {"slot": 41}}}, {"control": {"Pc": {"channel": 16, "program": 42}}, "target": {"TonexPreset": {"slot": 42}}}, {"control": {"Pc": {"channel": 16, "program": 43}}, "target": {"TonexPreset": {"slot": 43}}}, {"control": {"Pc": {"channel": 16, "program": 44}}, "target": {"TonexPreset": {"slot": 44}}}, {"control": {"Cc": {"channel": 16, "cc": 40}}, "target": {"TonexToggleBlock": {"block": 0}}}, {"control": {"Cc": {"channel": 16, "cc": 41}}, "target": {"TonexToggleBlock": {"block": 1}}}, {"control": {"Cc": {"channel": 16, "cc": 42}}, "target": {"TonexToggleBlock": {"block": 2}}}, {"control": {"Cc": {"channel": 16, "cc": 45}}, "target": {"TonexToggleBlock": {"block": 5}}}, {"control": {"Cc": {"channel": 16, "cc": 46}}, "target": {"TonexToggleBlock": {"block": 6}}}, {"control": {"Cc": {"channel": 16, "cc": 47}}, "target": {"TonexToggleBlock": {"block": 7}}}, {"control": {"Cc": {"channel": 16, "cc": 48}}, "target": {"TonexToggleBlock": {"block": 8}}}, {"control": {"Cc": {"channel": 16, "cc": 49}}, "target": {"TonexToggleBlock": {"block": 9}}}, {"control": {"Cc": {"channel": 16, "cc": 50}}, "target": {"TonexToggleBlock": {"block": 10}}}, {"control": {"Cc": {"channel": 16, "cc": 51}}, "target": {"TonexToggleBlock": {"block": 11}}}, {"control": {"Cc": {"channel": 16, "cc": 60}}, "target": "TonexBypass"}, {"control": {"Cc": {"channel": 16, "cc": 61}}, "target": "TonexTuner"}, {"control": {"Cc": {"channel": 16, "cc": 62}}, "target": "TonexTapTempo"}, {"control": {"Cc": {"channel": 16, "cc": 63}}, "target": "TonexTrails"}]}};</script>
+<script>
+'use strict';
+/* Nur in /midi.html (remote.py, midi_seite): die Seite schickt ihre Nachrichten selbst über Web MIDI, ohne PC. Alles Nötige steht in der Datei:
+ *   TONEX = { presets, slot, send, zuordnung }
+ * Wird vor app.js geladen und stellt bereit, was app.js als App-Weg erwartet (window.TonexNative). Einseitig: Was an ist, weiß die Seite nicht. */
+(function () {
+  var BLOECKE = [[0,1],[1,2],[2,3],[5,4],[6,6],[7,9],[8,10],[9,8],[10,5],[11,7]].map(function (b) { return { id:b[0], cat:b[1] }; });
+  var zugang = null, aus = null, fehler = '', wahl = null, slot = TONEX.slot;
+  try { wahl = localStorage.getItem('tonex-midi'); var alt = JSON.parse(localStorage.getItem('tonex')); if (alt && alt.slot in TONEX.presets) slot = alt.slot; } catch (e) {}
+  try { localStorage.setItem('tonex', JSON.stringify({ presets:TONEX.presets, send:TONEX.send, slot:slot, blocks:BLOECKE })); } catch (e) {}
+  window.fetch = function () { return Promise.resolve({ json:function () { return TONEX.zuordnung; } }); };      // app.js lädt nur die Zuordnung nach
+  window.TonexNative = { send:function (j) {
+    if (aus && aus.state !== 'disconnected') try { aus.send(JSON.parse(j)); return; } catch (e) {}
+    zeigeHinweis('Not sent: no MIDI connection.');
+    throw new Error('not connected');               // app.js wechselt dann auch die Anzeige nicht
+  } };
+  function ausgaenge() { var l = []; if (zugang) zugang.outputs.forEach(function (o) { if (o.state !== 'disconnected') l.push(o); }); return l; }
+  function zeige() {
+    var l = ausgaenge(), s = $('ausgang');
+    aus = l.filter(function (o) { return o.name === wahl; })[0] || (!wahl && l.length === 1 ? l[0] : null);
+    s.textContent = '';
+    [{ name:l.length ? 'Choose MIDI output…' : 'No MIDI output' }].concat(l).forEach(function (o) { var e = document.createElement('option'); e.textContent = o.name || 'MIDI output'; e.value = o.id || ''; e.selected = o === aus; s.appendChild(e); });
+    s.hidden = !zugang;
+    $('erlauben').hidden = !!zugang || !navigator.requestMIDIAccess;
+    $('bluetooth').hidden = !(window.midiweb && window.midiweb.openBluetoothMIDI);
+    $('weg').textContent = aus ? '● Connected' : '○ ' + (fehler || (wahl ? wahl + ' is not connected' : 'Not connected'));
+    $('weg').className = aus ? 'da' : '';
+  }
+  function verbinde() {
+    if (!navigator.requestMIDIAccess) { fehler = 'This browser cannot use MIDI. On the iPhone, open this page in MIDIWeb Browser.'; return zeige(); }
+    navigator.requestMIDIAccess().then(function (z) { zugang = z; fehler = ''; z.onstatechange = zeige; zeige(); }, function () { fehler = 'MIDI was not allowed'; zeige(); });
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    CAT[6] = 'Mod 1'; CAT[7] = 'Mod 2';
+    st.presets = TONEX.presets; st.send = TONEX.send; st.slot = slot; st.blocks = BLOECKE;       // auch ohne localStorage
+    var malen = male;
+    male = function () { malen(); if (st.slot === null) $('name').textContent = 'Choose a preset'; };
+    male();
+    $('erlauben').onclick = verbinde;
+    $('bluetooth').onclick = function () { if (!window.midiweb.openBluetoothMIDI()) zeigeHinweis('The Bluetooth window did not open. Try again.'); };
+    $('ausgang').onchange = function () {
+      var o = ausgaenge().filter(function (x) { return x.id === $('ausgang').value; })[0];
+      wahl = o ? o.name : null;
+      try { if (wahl) localStorage.setItem('tonex-midi', wahl); else localStorage.removeItem('tonex-midi'); } catch (e) {}
+      zeige();
+    };
+    zeige(); verbinde();
+  });
+})();
+</script>
+<script>
+'use strict';
+/* The page only ever sends plain MIDI messages (assignments.json, or what the pedal has mapped). How they travel is the
+ * transport's business: over the PC today. An Android app can show this same page and set
+ *   window.TonexNative = { send(jsonBytes) }
+ * before it loads; messages then go out over Bluetooth MIDI, with the same assignments. That way is one-way (the pedal's MIDI IN),
+ * so the page then shows the names it saw last and does not claim to know which effects are on. */
+var CAT = { 1:'Gate', 2:'Compressor', 3:'Drive', 4:'EQ', 5:'Filter', 6:'Modulation', 7:'Modulation', 8:'Pitch', 9:'Delay', 10:'Reverb', 11:'Acoustic', 12:'Freeze', 13:'Boost / Fuzz', 14:'Feedbacker', 15:'Dynamic EQ' };
+var MODEL = {
+  1:['Classic','Hard Metal','Expander'], 2:['Opto','VCA Studio','Dyna','Ross','Blend','CS-3','FET','Squeezer'],
+  3:['TS808','Klon','RAT','Big Muff','Bluesbreaker','Treble Booster','SD-1'],
+  4:['3-Band Amp','Mid-Scoop','Warm British','Studio Tilt','3-Band Parametric','10-Band Graphic','Parametric','Mesa 5-Band'],
+  5:['Auto-Wah','Funk Wah','CryBaby','Q-Tron','LFO Filter'], 6:['Chorus','Tri-Chorus','Flanger','Jet Flanger','Vibrato','Widener','Haas Widener','Expander'],
+  7:['4-Stage Phaser','8-Stage Phaser','Uni-Vibe','Optical Tremolo','Harmonic Tremolo','Rotary'],
+  8:['Octave Down','Octave Up','Organ','Detune','Whammy','Drop Tune','Harmonizer'],
+  9:['Tape','Ping-Pong','Digital','Analog','Modulated','Slapback','4-Tap','Reverse','Twin Echo'], 10:['Hall','Plate','Spring','Room','Shimmer','Studio Plate','Cloud','Shimmer Plate'],
+  12:['Latch','Momentary'], 13:['RC Booster','Fuzz Face Ge','Fuzz Face Si'] };
+var $ = function (id) { return document.getElementById(id); };
+var nativ = window.TonexNative || null;
+var st = { online:false, slot:null, presets:{}, blocks:[], send:{} }, vorgabe = {}, verbunden = !!nativ, versucht = false, hinweis = '', hinweisZeit;
+
+function platz(n) { var b = Math.floor(n / 3) + 1; return (b < 10 ? '0' : '') + b + 'ABC'[n % 3]; }
+function merke() { try { localStorage.setItem('tonex', JSON.stringify({ presets:st.presets, blocks:st.blocks, send:st.send, slot:st.slot })); } catch (e) {} }
+function erinnere() { try { var a = JSON.parse(localStorage.getItem('tonex')); if (a) for (var k in a) st[k] = a[k]; } catch (e) {} }
+
+/* OpenRig's mapping file -> { 'preset:7': [0xC0, 7], 'fx:8': [0xB0, 48, 127], ... } */
+function ausDatei(j) {
+  var r = {}, namen = { TonexBypass:'bypass', TonexTuner:'tuner', TonexTapTempo:'tap', TonexTrails:'trails' };
+  j.mappings.forEach(function (m) {
+    var c = m.control.Cc, p = m.control.Pc, t = m.target;
+    var f = t.TonexPreset ? 'preset:' + t.TonexPreset.slot : t.TonexToggleBlock ? 'fx:' + t.TonexToggleBlock.block : namen[t];
+    if (f) r[f] = c ? [0xB0 | c.channel % 16, c.cc, 127] : [0xC0 | p.channel % 16, p.program];
+  });
+  return r;
+}
+function bytes(f) { return st.send[f] || (nativ ? vorgabe[f] : null); }
+
+function sende(b) {
+  if (nativ) { nativ.send(JSON.stringify(b)); return Promise.resolve(); }
+  return fetch('/midi', { method:'POST', body:JSON.stringify(b) }).then(function (r) {
+    if (!r.ok) throw new Error(r.status === 503 ? 'The pedal is not connected.' : 'The PC did not accept that (' + r.status + ').');
+  });
+}
+function druecke(f) {
+  var b = bytes(f);
+  if (!b) return zeigeHinweis('This button has no assignment in the pedal.');
+  sende(b).then(function () {
+    if ((b[0] & 0xF0) !== 0xC0) return sende([b[0], b[1], 0]);     // let go of the button
+  }).catch(function (e) { zeigeHinweis(e instanceof TypeError ? 'The PC cannot be reached.' : e.message); });
+  if (nativ && f.indexOf('preset:') === 0) { st.slot = +f.slice(7); merke(); male(); }
+}
+function schritt(d) {
+  var a = Object.keys(st.presets).map(Number).filter(function (n) { return bytes('preset:' + n); }).sort(function (x, y) { return x - y; });
+  if (!a.length) return;
+  var i = a.indexOf(st.slot);
+  druecke('preset:' + a[i < 0 ? 0 : (i + d + a.length) % a.length]);
+}
+function zeigeHinweis(t) { hinweis = t; clearTimeout(hinweisZeit); hinweisZeit = setTimeout(function () { hinweis = ''; male(); }, 4000); male(); }
+
+/* Reuses buttons instead of rebuilding them, so a status update never swallows a tap. */
+function knoepfe(el, liste) {
+  while (el.children.length > liste.length) el.removeChild(el.lastChild);
+  liste.forEach(function (x, i) {
+    var b = el.children[i];
+    if (!b) { b = document.createElement('button'); b.appendChild(document.createElement('small')); b.appendChild(document.createElement('span')); el.appendChild(b); }
+    b.className = x.klasse; b.dataset.f = x.f;
+    if (b.children[0].textContent !== x.klein) b.children[0].textContent = x.klein;
+    if (b.children[1].textContent !== x.text) b.children[1].textContent = x.text;
+    if (x.an === undefined) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', x.an);
+    b.setAttribute('aria-current', !!x.jetzt);
+    b.disabled = !bytes(x.f);
+    b.style.gridColumn = x.spalte || '';
+  });
+}
+var gezeigt = null;
+function male() {
+  var da = nativ || (verbunden && st.online);
+  $('platz').textContent = st.slot === null ? '\u00a0' : platz(st.slot);
+  $('name').textContent = st.slot === null ? (da ? 'Reading presets…' : versucht ? 'No pedal' : 'Connecting…') : st.presets[st.slot] || 'Empty';
+  var m = hinweis || (nativ ? '' : !verbunden ? !versucht ? '' : 'No connection to the PC. Trying again…' : !st.online ? 'The pedal is not connected, or OpenRig is not running on it.' : '');
+  $('meldung').textContent = m; $('meldung').hidden = !m;
+  knoepfe($('presets'), Object.keys(st.presets).map(Number).sort(function (a, b) { return a - b; }).map(function (n) {
+    return { f:'preset:' + n, klein:platz(n), text:st.presets[n], klasse:'preset', spalte:n % 3 + 1, jetzt:n === st.slot };
+  }));
+  knoepfe($('fx'), st.blocks.filter(function (b) { return b.cat < 32; }).sort(function (a, b) { return a.id - b.id; }).map(function (b) {
+    var an = nativ ? undefined : b.on;
+    return { f:'fx:' + b.id, klein:(CAT[b.cat] || 'Effect') + (an === undefined ? '' : an ? ' · on' : ' · off'), text:(MODEL[b.cat] || [])[b.model] || CAT[b.cat] || 'Effect', klasse:'fx' + (an ? ' an' : ''), an:an };
+  }));
+  ['bypass', 'tuner', 'trails', 'tap'].forEach(function (f) {
+    var b = document.querySelector('footer [data-f=' + f + ']');
+    b.disabled = !bytes(f);
+    if (f !== 'tap' && !nativ) { b.className = st[f] ? 'an' : ''; b.setAttribute('aria-pressed', !!st[f]); }
+  });
+  if (gezeigt !== st.slot && st.slot !== null && window.innerWidth > 700) {
+    var a = document.querySelector('[aria-current=true]');
+    if (a) { a.scrollIntoView({ block:'nearest' }); gezeigt = st.slot; }
+  }
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'zurueck') schritt(-1); else if (b.id === 'weiter') schritt(1); else if (b.dataset.f) druecke(b.dataset.f);
+});
+
+var quelle, zuletzt = 0;
+function lausche() {
+  if (quelle) quelle.close();
+  quelle = new EventSource('/events');
+  quelle.onopen = function () { verbunden = true; male(); };
+  quelle.onmessage = function (e) { verbunden = versucht = true; st = JSON.parse(e.data); merke(); male(); };
+  quelle.onerror = function () { verbunden = false; versucht = true; male(); if (quelle.readyState === 2) setTimeout(lausche, 2000); };
+}
+erinnere(); male();
+if (nativ) fetch('assignments.json').then(function (r) { return r.json(); }).then(function (j) { vorgabe = ausDatei(j); male(); });
+else {
+  lausche();
+  // a tablet waking up may hold a dead connection: start afresh
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) lausche(); });
+}
+</script>
+</body>
+</html>
